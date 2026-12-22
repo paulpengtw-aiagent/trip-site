@@ -33,6 +33,12 @@
   #map li { padding: 2px 0; }
   #map li.leg-new { animation: flash 1.2s ease 2; }
   .mymaps { padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  #board { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  #board p { margin: 0 0 6px; }
+  #board label { display: block; margin-top: 6px; }
+  #board input, #board textarea { width: 100%; max-width: 480px; font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--ink-soft); border-radius: 6px; }
+  #board button { display: block; margin: 6px 0; font: inherit; padding: 6px 12px; }
+  .comment { margin-top: 8px; padding: 6px 10px; background: var(--wash); border-radius: 6px; overflow-wrap: anywhere; }
   #detail { border-top: 1px solid var(--rule); padding: 10px 16px; height: 172px; overflow: auto; font-size: .92rem; }
   #detail h3 { margin: 0 0 4px; font-size: 1.05rem; }
   #detail .muted, .muted { color: var(--ink-soft); }
@@ -89,6 +95,18 @@
         <div class="muted">到 <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener">Google My Maps</a> 建立新地圖，按「匯入」選這個檔案；位置選 <code>lat</code> 和 <code>lng</code>，標題選 <code>name</code>。改了行程要重新下載、重新匯入。</div>
       </div>
       <p><a href="photos-test.txt" download>下載整趟旅行的照片（測試檔，約 60 MB）</a></p>
+      <section id="board" aria-labelledby="board-title">
+        <h4 id="board-title">旅行建議留言板</h4>
+        <p class="muted">這裡不會自動送出：寫好後按「複製留言」，再用你平常聯絡作者的方式傳給作者。作者審核後，留言（包括名字）才會公開在這一頁。</p>
+        <label for="c-name">名字（可不填，請用暱稱）</label>
+        <input id="c-name" maxlength="30" autocomplete="off">
+        <label for="c-text">一句旅行建議</label>
+        <textarea id="c-text" rows="2" maxlength="200"></textarea>
+        <button type="button" id="c-copy">複製留言</button>
+        <div id="c-msg" aria-live="polite"></div>
+        <textarea id="c-out" rows="3" readonly hidden aria-label="要傳給作者的留言"></textarea>
+        <div id="comments"></div>
+      </section>
       <div id="legs"></div>
     </div>
     <div id="detail"><span class="muted">點右邊的行程，這裡會出現它的介紹和 Google 地圖連結。</span></div>
@@ -395,7 +413,32 @@ fetch("https://api.frankfurter.dev/v2/rates?base=TWD&quotes=JPY,KRW")
   })
   .catch(() => { rateNote = "今天的匯率查不到（離線也沒關係）"; renderRate(); });
 
+// ---------- comments: visitors copy and send; the author publishes them in comments.js ----------
+$("c-copy").onclick = async () => {
+  const text = $("c-text").value.trim(), name = $("c-name").value.trim() || "匿名";
+  const out = $("c-out"), msg = $("c-msg");
+  if (!text) { out.hidden = true; msg.textContent = "請先寫一句建議。"; $("c-text").focus(); return; }
+  out.value = `【旅行建議】\n名字：${name}\n留言：${text}`;
+  out.hidden = false;
+  try {
+    await navigator.clipboard.writeText(out.value);
+    msg.textContent = "已複製，還沒送出。請把它貼給作者。";
+  } catch {
+    out.focus(); out.select();
+    msg.textContent = "瀏覽器不讓這一頁自動複製，請自己複製下面的文字，再貼給作者。";
+  }
+};
+function loadComments() {
+  load("comments.js", (ok) => {
+    const list = window.COMMENTS;
+    $("comments").innerHTML = !ok || !Array.isArray(list) ? '<p class="muted">現在讀不到留言，請稍後重新整理。</p>'
+      : !list.length ? '<p class="muted">還沒有公開的留言。</p>'
+      : list.map((c) => `<div class="comment"><strong>${esc(c.name || "匿名")}</strong> <span class="muted">${esc(c.date)}</span><br>${esc(c.text)}</div>`).join("");
+  });
+}
+
 loadTrip();
+loadComments();
 </script>
 </body>
 </html>
