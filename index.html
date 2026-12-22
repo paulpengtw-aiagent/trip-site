@@ -79,7 +79,7 @@
 <header>
   <div>
     <h1 id="title">我的兩週旅行</h1>
-    <div class="sub" id="dates">正在讀 itinerary.js…</div>
+    <div class="sub" id="dates">正在讀行程…</div>
   </div>
   <div>
     <div class="budget-label"><span>總花費 <span id="total">NT$0</span></span></div>
@@ -184,7 +184,7 @@ function totals(t) {
 }
 const itemKey = (n, it) => `${n}|${it.name}`;
 
-// ---------- load itinerary.js once, when the page opens ----------
+// ---------- load itinerary.json and comments.js once, when the page opens ----------
 function load(src, onDone) {
   const s = document.createElement("script");
   s.src = src + "?t=" + Date.now();
@@ -192,16 +192,21 @@ function load(src, onDone) {
   s.onerror = () => { s.remove(); onDone(false); };
   document.body.appendChild(s);
 }
-let syntaxError = false;
-window.addEventListener("error", (e) => {
-  if (e.filename && e.filename.includes("itinerary.js")) { syntaxError = true; e.preventDefault(); }
-});
-function loadTrip() {
-  load("itinerary.js", (ok) => {
-    const t = window.ITINERARY;
-    if (!ok || syntaxError || !t || typeof t !== "object") showUnreadable();
-    else { trip = t; render(null); loadFare(); }
-  });
+async function loadTrip() {
+  let t;
+  try {
+    const r = await fetch("itinerary.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    t = await r.json();
+    if (!t || typeof t !== "object") throw new Error("not an object");
+  } catch (e) {
+    console.error("itinerary.json:", e);
+    showUnreadable();
+    return;
+  }
+  trip = t;
+  render(null);
+  loadFare();
 }
 
 // ---------- banners and toasts ----------

@@ -1,7 +1,4 @@
-// 你的兩週旅行。trip.html 每 1.5 秒讀一次這個檔案，存檔後頁面會自己更新。
-// 格式寫在 README.md。「window.ITINERARY =」後面必須是一個 JSON 物件（鍵名加雙引號、最後一項後面不加逗號）。
-// 起步行程：瀨戶內海一圈。金額是估計，不是報價；經緯度是我們自己估的近似值。
-window.ITINERARY = {
+{
   "title": "我的兩週瀨戶內海之旅",
   "country": "JP",
   "start_date": "2027-05-12",
@@ -651,4 +648,4 @@ window.ITINERARY = {
       ]
     }
   ]
-};
+}
