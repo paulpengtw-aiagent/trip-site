@@ -200,7 +200,7 @@ function loadTrip() {
   load("itinerary.js", (ok) => {
     const t = window.ITINERARY;
     if (!ok || syntaxError || !t || typeof t !== "object") showUnreadable();
-    else { trip = t; render(null); }
+    else { trip = t; render(null); loadFare(); }
   });
 }
 
@@ -259,6 +259,7 @@ function render(prev) {
         <span class="t">${esc(it.start)}–${esc(it.end)}</span>
         <span><span class="k">${esc(KIND[it.kind] || it.kind)}</span>${esc(it.name)}</span>
         <span class="c">${local}${approx}</span></div>`;
+      if (n === 1 && it.kind === "transit" && String(it.name).startsWith("飛機")) html += `<div class="stay" id="fare" aria-live="polite">即時票價：查詢中…</div>`;
     }
     if (d.stay) html += `<div class="stay">住：${esc(d.stay.name)} · ${Number(d.stay.cost || 0).toLocaleString("en-US")} ${esc(d.stay.currency)}</div>`;
     html += `</div>`;
@@ -412,6 +413,27 @@ fetch("https://api.frankfurter.dev/v2/rates?base=TWD&quotes=JPY,KRW")
     renderRate();
   })
   .catch(() => { rateNote = "今天的匯率查不到（離線也沒關係）"; renderRate(); });
+
+// ---------- live fare for the day 1 flight: one try per page load, no fallback source ----------
+const FARE_URL = "https://flights.china-airlines.com/zh-tw/flights-from-taipei-to-takamatsu";
+async function loadFare() {
+  const el = $("fare");
+  if (!el) return;
+  let text;
+  try {
+    const r = await fetch(FARE_URL, { credentials: "omit" });
+    if (!r.ok) text = `讀不到。原因：華航網站拒絕了這次讀取（HTTP ${r.status}）。`;
+    else {
+      const m = (await r.text()).match(/TWD\s?(\d[\d,]*)/);
+      text = m ? `NT$${m[1]} 起（華航頁面上的台北－高松最低票價，不一定是出發當天的價格）。` : "讀不到。原因：華航的頁面打得開，但裡面找不到票價。";
+    }
+  } catch {
+    // The browser hides the exact cause from the page; a missing CORS header is what we saw when this was built.
+    text = navigator.onLine === false ? "讀不到。原因：現在沒有網路。"
+      : "讀不到。原因：瀏覽器擋下了這次讀取，最可能是華航網站不允許別的網頁讀它的票價（CORS 限制）。";
+  }
+  el.innerHTML = `即時票價：${esc(text)} ${link(FARE_URL, "到華航網站看票價")}`;
+}
 
 // ---------- comments: visitors copy and send; the author publishes them in comments.js ----------
 $("c-copy").onclick = async () => {
