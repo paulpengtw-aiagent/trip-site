@@ -2,7 +2,7 @@
 
 A static page about one trip: `index.html` (page, style and scripts), `itinerary.json` (the days, fetched by the page), `comments.js` (the comments the author has approved) and `photos-test.txt` (a 60 MB test download).
 
-This repo is public, and GitHub Pages publishes `main`: every file, but for names that start with a dot or an underscore. So put nothing private in a file, a commit or a pull request, and keep the number of files small. This is the only `AGENTS.md`; it covers the folders too.
+This repo is public, and GitHub Pages publishes `main`: every file, but for names that start with a dot or an underscore and what `_config.yml` excludes. A new file that is not part of the site goes on that list. Anyone can still read the whole repo on GitHub, so put nothing private in a file, a commit or a pull request, and keep the number of files small. This is the only `AGENTS.md`; it covers the folders too.
 
 ## CI
 
@@ -19,9 +19,9 @@ Commit first: `--ask` tests the committed HEAD, and may run in your tree, so cha
 | Check | What it proves |
 |---|---|
 | `secrets` | gitleaks finds no secret in any file, and there is no `.env` file |
-| `js` | each `.js` file and each script in `index.html` parses; nothing is run |
+| `js` | each `.js` file and each script in `index.html` parses; `comments.js`, the only one that is run, sets `window.COMMENTS` to a list, and each comment has `name`, `date` and `text` |
 | `itinerary` | `itinerary.json` is JSON and has the fields that `index.html` reads, each of the right type; not that the plan makes sense |
-| `links` | the files that `index.html` links to or loads are in the repo, where the address is written out as plain text; other sites are not asked |
+| `links` | the files that `index.html` links to or loads are in the repo and get published, where the address is written out as plain text; other sites are not asked |
 
 No check opens the page. After a change to `index.html`, look at it in a browser: `python3 -m http.server`.
 

@@ -33,7 +33,7 @@ fetch() {
 }
 
 if [ "$(id -u)" = 0 ] && ! { command -v curl && command -v xz && command -v git; } >/dev/null; then
-  export DEBIAN_FRONTEND=noninteractive   # root: a throwaway Colab or boat machine
+  export DEBIAN_FRONTEND=noninteractive   # root: a throwaway Colab VM
   apt-get update -qq && apt-get install -y -qq curl xz-utils git ca-certificates >/dev/null
 fi
 fetch "https://github.com/gitleaks/gitleaks/releases/download/v$CI_GITLEAKS/gitleaks_${CI_GITLEAKS}_linux_x64.tar.gz" \

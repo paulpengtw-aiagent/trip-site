@@ -1,5 +1,5 @@
-// .bot-ci/site.mjs: the checks of the site's own files. It only reads them: no browser, no network, and the site's code is not run.
-//   js         every .js file, and each script written into index.html, parses as a plain browser script
+// .bot-ci/site.mjs: the checks of the site's own files: no browser and no network. Of the site's code it runs only comments.js, by itself.
+//   js         every .js file, and each script written into index.html, parses as a plain browser script; comments.js sets the comments
 //   itinerary  itinerary.json is JSON, and has the fields that index.html reads, each of the right type
 //   links      what index.html links to or loads from this site is a file of the repo that GitHub Pages publishes
 // Run one with: bash scripts/ci.sh --fast --checks "js"
@@ -30,6 +30,40 @@ function tags() {
   });
 }
 
+// The types of the fields, and what each has to be.
+const text = [(v) => typeof v === "string" && v.trim() !== "", "a text that is not empty"];
+const number = [(v) => typeof v === "number", "a number"];
+const whole = [(v) => Number.isInteger(v) && v > 0, "a whole number above 0"];
+const list = [Array.isArray, "a list"];
+const object = [(v) => v !== null && typeof v === "object" && !Array.isArray(v), "an object"];
+const date = [(v) => /^\d{4}-\d\d-\d\d$/.test(v) && new Date(`${v}T00:00:00Z`).toJSON()?.startsWith(v), "a date such as 2027-05-12"];
+function has(value, fields, where) {
+  if (!object[0](value)) return fail(where, "has to be an object"), false;
+  for (const [field, [right, what]] of Object.entries(fields)) {
+    const name = field.replace("?", "");
+    if (!(name in value)) {
+      if (name === field) fail(`${where}.${name}`, "is missing");
+    } else if (!right(value[name])) fail(`${where}.${name}`, `has to be ${what}`);
+  }
+  return true;
+}
+
+// Only a run shows what index.html will find in window.COMMENTS. The page has a text for a comment without a name; here all three are asked for.
+function comments() {
+  const page = vm.createContext({});
+  let found;
+  try {
+    vm.runInContext("var window = this", page);
+    vm.runInContext(readFileSync("comments.js", "utf8"), page, { filename: "comments.js", timeout: 5000 });
+    found = vm.runInContext("window.COMMENTS", page);
+  } catch (error) {
+    return fail("comments.js", `ends with ${error}`);
+  }
+  if (!list[0](found)) return fail("comments.js", "window.COMMENTS has to be a list");
+  found.forEach((comment, i) => has(comment, { name: text, date: text, text }, `COMMENTS[${i}]`));
+  return found.length;
+}
+
 function js() {
   let count = 0;
   const parse = (code, filename, line) => {
@@ -47,31 +81,17 @@ function js() {
     else fail(`index.html:${line}`, `this check can't parse a script of the type "${attributes.type}"; teach it to`);
   }
   if (!count) fail("index.html", "no script was found, here or in a .js file");
-  return `${count} scripts`;
+  const shown = !errors.length && files.includes("comments.js") ? comments() : 0;
+  return `${count} scripts, ${shown} comments`;
 }
 
 function itinerary() {
-  const text = [(v) => typeof v === "string" && v.trim() !== "", "a text that is not empty"];
-  const number = [(v) => typeof v === "number", "a number"];
-  const whole = [(v) => Number.isInteger(v) && v > 0, "a whole number above 0"];
-  const list = [Array.isArray, "a list"];
-  const object = [(v) => v !== null && typeof v === "object" && !Array.isArray(v), "an object"];
-  const date = [(v) => /^\d{4}-\d\d-\d\d$/.test(v) && new Date(`${v}T00:00:00Z`).toJSON()?.startsWith(v), "a date such as 2027-05-12"];
-  // A name with a ? may be missing: index.html has a case for that.
+  // Only a name with a ? may be missing. This is stricter than the page on purpose: index.html has a fallback for title, country, length_days,
+  // rates_date, base, cost and walk_km too, but it would hide a misspelt name, and count a cost or a walk as 0.
   const TRIP = { title: text, country: text, start_date: date, length_days: whole, rates_to_twd: object, rates_date: text, days: list };
   const DAY = { day: whole, base: text, "stay?": object, items: list, "weather_risk?": text };
   const STAY = { name: text, lat: number, lng: number, cost: number, currency: text };
   const ITEM = { start: text, end: text, kind: text, ...STAY, walk_km: number, "wikivoyage?": text, "note?": text };
-  const has = (value, fields, where) => {
-    if (!object[0](value)) return fail(where, "has to be an object"), false;
-    for (const [field, [right, what]] of Object.entries(fields)) {
-      const name = field.replace("?", "");
-      if (!(name in value)) {
-        if (name === field) fail(`${where}.${name}`, "is missing");
-      } else if (!right(value[name])) fail(`${where}.${name}`, `has to be ${what}`);
-    }
-    return true;
-  };
 
   let trip;
   try {
@@ -92,10 +112,21 @@ function itinerary() {
   return `${days.length} days, ${count} items`;
 }
 
+// What _config.yml keeps off the site: Jekyll leaves out each file whose path starts with one of these names.
+function excluded() {
+  if (!files.includes("_config.yml")) return [];
+  const names = readFileSync("_config.yml", "utf8").match(/^exclude:\s*\[([^\]\n]*)\]\s*(?:#.*)?$/m)?.[1]
+    .split(",").map((name) => name.trim().replace(/^(["'])(.*)\1$/, "$2")).filter(Boolean);
+  if (names && !names.some((name) => /[*?[{\\]/.test(name))) return names;
+  fail("_config.yml", "this check reads only the form exclude: [NAME, NAME], on one line and without wildcards");
+  return [];
+}
+
 function links() {
   const all = tags();
   const ids = new Set(all.map((tag) => tag.attributes.id));
   const found = new Set();
+  const hidden = excluded();
   for (const { name, attributes, text } of all) {
     for (const key of ["href", "src", "poster"]) if (attributes[key]) found.add(attributes[key]);
     for (const part of (attributes.srcset ?? "").split(",")) if (part.trim()) found.add(part.trim().split(/\s+/)[0]);
@@ -123,6 +154,7 @@ function links() {
     path = path.slice("/trip-site/".length).replace(/(^|\/)$/, "$1index.html");
     if (!files.includes(path)) fail(link, `there is no file ${path} in the repo (small and capital letters count)`);
     else if (/(?:^|\/)[._]/.test(path)) fail(link, "GitHub Pages leaves out a name that starts with a dot or an underscore");
+    else if (hidden.some((name) => path.startsWith(name))) fail(link, "_config.yml keeps this file off the site");
     if (path === "index.html" && url.hash.length > 1 && !ids.has(decodeURIComponent(url.hash.slice(1)))) fail(link, "nothing in index.html has this id");
   }
   if (!count) fail("index.html", "no local link was found, not even itinerary.json: this check can't read the page any more");
