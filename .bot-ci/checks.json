@@ -1,0 +1,18 @@
+{
+  "comment": "Read by scripts/ci_engine.py. tier = the lowest tier that runs the check; run = its bash command; inputs = the files (globs, '*' crosses '/') whose content can change its result. base = the ref that medium compares with. generated = ignored paths that no check reads. links reads '*': a link can go to any file, so taking any file away can break one.",
+  "repo": "paulpengtw-aiagent/trip-site",
+  "input_groups": {},
+  "base": "origin/staging",
+  "generated": [".local"],
+  "keep_env": [],
+  "setup": {"timeout_seconds": 300},
+  "tier_env": {"fast": {}, "medium": {}, "full": {}},
+  "server": {},
+  "env": {},
+  "checks": {
+    "secrets": {"tier": "fast", "run": "bash scripts/ci-secrets.sh", "inputs": ["*"]},
+    "js": {"tier": "fast", "run": "node .bot-ci/site.mjs js", "inputs": ["*.js", "index.html", ".bot-ci/site.mjs"]},
+    "itinerary": {"tier": "fast", "run": "node .bot-ci/site.mjs itinerary", "inputs": ["itinerary.json", ".bot-ci/site.mjs"]},
+    "links": {"tier": "fast", "run": "node .bot-ci/site.mjs links", "inputs": ["*"]}
+  }
+}

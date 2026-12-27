@@ -1,0 +1,17 @@
+{
+  "contract": 1,
+  "jobs": {"fast": "fast", "medium": "medium", "full": "full"},
+  "checks": {
+    "secrets": {"timeout_seconds": 120},
+    "js": {"timeout_seconds": 60},
+    "itinerary": {"timeout_seconds": 60},
+    "links": {"timeout_seconds": 60}
+  },
+  "skip": {"mode": "input-hash", "record": ".git/local-ci"},
+  "e2e_paths": {"map": ".bot-ci/e2e-map.json", "unmapped": "full"},
+  "retries": {"mode": "failed-only", "count": 1, "whole_check_rerun": false},
+  "flaky_record": ".git/local-ci/flaky.json",
+  "install_cache": "none",
+  "pre_push": ".githooks/pre-push",
+  "release_branches": ["main", "staging"]
+}

@@ -1,0 +1,4 @@
+{
+  "comment": "The medium tier: which e2e checks a changed path selects. There is no e2e check yet, so there is no row; a path with no row selects them all.",
+  "rows": []
+}
