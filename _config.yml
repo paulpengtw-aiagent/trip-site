@@ -1,0 +1,2 @@
+# Keeps the CI and notes off the published site. This list replaces Jekyll's own excludes: whoever adds a Gemfile, node_modules, vendor or CNAME must add it here.
+exclude: [AGENTS.md, CLAUDE.md, scripts]
