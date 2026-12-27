@@ -103,7 +103,7 @@ function links() {
     if (name === "script") for (const m of text.matchAll(/\b(?:(?:fetch|load)\(\s*|(?:src|href)=)(["'`])([^"'`$\\]+)\1/g)) found.add(m[2]);
     for (const m of `${name === "style" ? text : ""} ${attributes.style ?? ""}`.matchAll(/url\(\s*["']?([^"')]+)/g)) found.add(m[1].trim());
   }
-  const here = "https://site.invalid/folder/"; // like the real one, the site is in a folder of its domain
+  const here = "https://site.invalid/trip-site/"; // GitHub Pages serves the site from this folder of its domain
   let count = 0;
   for (const link of found) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) continue; // another site, mailto:, data:
@@ -120,7 +120,7 @@ function links() {
       fail(link, "leaves the folder of the site");
       continue;
     }
-    path = path.slice("/folder/".length).replace(/(^|\/)$/, "$1index.html");
+    path = path.slice("/trip-site/".length).replace(/(^|\/)$/, "$1index.html");
     if (!files.includes(path)) fail(link, `there is no file ${path} in the repo (small and capital letters count)`);
     else if (/(?:^|\/)[._]/.test(path)) fail(link, "GitHub Pages leaves out a name that starts with a dot or an underscore");
     if (path === "index.html" && url.hash.length > 1 && !ids.has(decodeURIComponent(url.hash.slice(1)))) fail(link, "nothing in index.html has this id");
